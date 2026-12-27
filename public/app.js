@@ -65,7 +65,7 @@ async function admin(tab) {
     }],
     tx: ["العمليات", () => table(all)],
     products: ["المنتجات", () => card(`<input id="pn" placeholder="اسم المنتج"><input id="pp" type="number" placeholder="السعر بالجنيه"><button id="add">إضافة منتج</button>`) + card(Object.entries(D.products).map(([k, p]) => `<p>${e(p.name)} (${p.price} ج)<br><a href="/pay/${k}">${location.origin}/pay/${k}</a></p>`).join("") || "ضيف أول منتج عشان يطلعلك رابط دفع.")],
-    settings: ["الإعدادات", () => card(`<label>اسم البوابة<input id="sn" value="${e(s.name)}"></label><label>القالب<select id="st">${Object.entries(THEMES).map(([k, v]) => `<option value="${k}" ${k === s.theme ? "selected" : ""}>${v}</option>`).join("")}</select></label><label>رابط الأدمن<input id="sl" value="${e(s.slug)}"></label>${Object.keys(M).map((k) => `<label><input type="checkbox" id="${k}" ${s.methods[k] ? "checked" : ""}>${M[k]}</label><br>`).join("")}<button id="save">حفظ الإعدادات</button>`) + card(`<label>لوجو البوابة<input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></label>`) + card(`<input id="np" type="password" placeholder="كلمة سر جديدة"><button id="pw">تغيير كلمة السر</button>`)],
+    settings: ["الإعدادات", () => card(`<label>اسم البوابة<input id="sn" value="${e(s.name)}"></label><label>القالب<select id="st">${Object.entries(THEMES).map(([k, v]) => `<option value="${k}" ${k === s.theme ? "selected" : ""}>${v}</option>`).join("")}</select></label><label>رابط الأدمن<input id="sl" value="${e(s.slug)}"></label>${Object.keys(M).map((k) => `<label><input type="checkbox" id="${k}" ${s.methods[k] ? "checked" : ""}>${M[k]}</label><br>`).join("")}<button id="save">حفظ الإعدادات</button>`) + card(`<label>لوجو البوابة<input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><img id="logo-preview" alt="" style="display:none;max-height:90px;margin:12px auto"><button id="save-logo" disabled>حفظ اللوجو</button><p id="logo-msg" role="status"></p>`) + card(`<input id="np" type="password" placeholder="كلمة سر جديدة"><button id="pw">تغيير كلمة السر</button>`)],
     api: ["API", () => card(`<p>Base URL</p><pre>${API}/v1</pre><p>المفتاح العام</p><pre>${e(D.pk) || "لسه متعملش"}</pre><button id="gen">إنشاء مفاتيح جديدة</button><pre id="keys"></pre>`)],
     docs: ["التوثيق", () => card(`<h3>إنشاء طلب من متجرك</h3><p>من سيرفر المتجر فقط. المفتاح السري مايتحطش في المتصفح.</p><pre>POST ${API}/v1/orders
 X-Public-Key: pk_...
@@ -90,11 +90,20 @@ X-Secret-Key: sk_...
     const k = await api("/admin/keys", {});
     $("keys").textContent = `Public: ${k.pk}\nSecret: ${k.sk}\nانسخ السري دلوقتي، مش هيظهر تاني`;
   });
-  if ($("logo")) $("logo").onchange = (ev) => {
-    const r = new FileReader();
-    r.onload = () => run(async () => { await api("/admin/logo", { data: r.result }); alert("اترفع اللوجو"); });
-    r.readAsDataURL(ev.target.files[0]);
-  };
+  if ($("logo")) {
+    let logoData = "";
+    $("logo").onchange = (ev) => {
+      const file = ev.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => { logoData = r.result; $("logo-preview").src = logoData; $("logo-preview").style.display = "block"; $("save-logo").disabled = false; $("logo-msg").textContent = "اضغط حفظ اللوجو لتأكيد الرفع"; };
+      r.readAsDataURL(file);
+    };
+    $("save-logo").onclick = () => run(async () => {
+      $("save-logo").disabled = true; $("logo-msg").textContent = "جاري حفظ اللوجو…";
+      try { await api("/admin/logo", { data: logoData }); $("logo-msg").textContent = "اتحفظ اللوجو بنجاح"; B.logo = logoData; }
+      catch (x) { $("save-logo").disabled = false; $("logo-msg").textContent = "ما اتحفظش اللوجو: " + x.message; throw x; }
+    });
+  }
 }
 run(async () => {
   B = await api("/boot?p=" + encodeURIComponent(location.pathname));
