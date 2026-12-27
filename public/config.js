@@ -1,1 +1,1 @@
-window.API = "https://YOUR_PROJECT_REF.supabase.co/functions/v1/api";
+window.API="https://iipudzwywqcfymqykmxs.supabase.co/functions/v1/api";
